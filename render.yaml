@@ -1,0 +1,57 @@
+# One service, one disk: the app and its SQLite database live together on Render. No separate database to sync.
+# Create it from the dashboard: New, Blueprint, pick this repo. Render asks for each variable marked sync: false.
+services:
+  - type: web
+    name: loki
+    runtime: node
+    plan: pro
+    region: oregon
+    branch: main
+    buildCommand: npm install; npm run build
+    startCommand: npm run start
+    autoDeployTrigger: commit
+    # The database file and the agent's saved conversations sit on this disk and survive deploys and restarts.
+    # A disk keeps the service to one instance, which is all this app runs.
+    disk:
+      name: loki-data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: LOKI_DB_PATH
+        value: /var/data/loki.db
+      # One file for the app's tables and the agent's checkpoints.
+      - key: LOKI_SHARED_DB
+        value: "1"
+      # Everything below is a secret or an address you set yourself. Copy the values from .env.render, except the Turso ones, which are not used here.
+      - key: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: NEXT_PUBLIC_CLERK_SIGN_IN_URL
+        value: /sign-in
+      - key: LOKI_PUBLIC_URL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: CRUSTDATA_API_KEY
+        sync: false
+      - key: CRUSTDATA_BASE_URL
+        sync: false
+      - key: EXA_API_KEY
+        sync: false
+      - key: FULLENRICH_API_KEY
+        sync: false
+      - key: FULLENRICH_BASE_URL
+        sync: false
+      - key: NYLAS_API_KEY
+        sync: false
+      - key: NYLAS_GRANT_ID
+        sync: false
+      - key: LOKI_TEST_INBOX
+        sync: false
+      - key: HEYREACH_API_KEY
+        sync: false
+      - key: HEYREACH_WEBHOOK_SECRET
+        sync: false
+      - key: LOKI_LINKEDIN_TEST_PROFILE
+        sync: false

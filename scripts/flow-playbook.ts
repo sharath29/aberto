@@ -1,0 +1,23 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+
+const base = process.env.BASE ?? "http://localhost:3100";
+const out = process.env.OUT ?? "data/shots";
+fs.mkdirSync(out, { recursive: true });
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
+await page.goto(base + "/playbook", { waitUntil: "networkidle" });
+await page.fill("#products_text", "CodeFlow is a developer productivity platform. Pipeline Cache cuts CI build time by up to 60 percent, and ReviewFlow shortens pull request review latency.");
+await page.fill("#icp_text", "Engineering organizations with 200+ developers at scale-ups and enterprises. Buyers sit in platform engineering and developer experience. VPs of engineering approve budget.");
+await page.fill("#playbook_text", "Start with the engineers closest to the pain, then bring in their leadership. Keep emails short and technical. Ask me before first-touch emails or approaching executives. Never automate LinkedIn.");
+await page.waitForSelector("text=What Loki will ask you first", { timeout: 20000 });
+await page.waitForTimeout(1200);
+await page.screenshot({ path: `${out}/playbook-filled.png`, fullPage: true });
+await page.click("text=Save playbook");
+await page.waitForSelector("text=Saved");
+await page.screenshot({ path: `${out}/playbook-saved.png`, clip: { x: 300, y: 700, width: 840, height: 300 } });
+await page.goto(base + "/", { waitUntil: "networkidle" });
+await page.waitForTimeout(700);
+await page.screenshot({ path: `${out}/start-ready.png` });
+await browser.close();
+console.log("done");

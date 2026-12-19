@@ -1,0 +1,44 @@
+# The knowledge graph behind "What Aberto knows": FalkorDB plus the Graphiti service in services/graphiti.
+# Start it with `docker compose up -d graphiti`. The app then reaches it at GRAPHITI_URL=http://localhost:8100.
+services:
+  falkordb:
+    image: falkordb/falkordb:latest
+    restart: unless-stopped
+    ports:
+      # Bound to localhost only: the database has no password and must not be reachable from the network.
+      - "127.0.0.1:${FALKORDB_HOST_PORT:-6379}:6379"
+    volumes:
+      - falkordb-data:/var/lib/falkordb/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  graphiti:
+    build: ./services/graphiti
+    restart: unless-stopped
+    depends_on:
+      falkordb:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8100:8100"
+    # The keys come from the repo-root .env through env_file, not from interpolation, so a stale key exported in the shell cannot override them.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      GRAPHITI_LLM_MODEL: ${GRAPHITI_LLM_MODEL:-claude-opus-5-5}
+      GRAPHITI_LLM_EFFORT: ${GRAPHITI_LLM_EFFORT:-low}
+      GRAPHITI_SMALL_MODEL: ${GRAPHITI_SMALL_MODEL:-claude-haiku-5-5}
+      FALKORDB_HOST: falkordb
+      FALKORDB_PORT: "6379"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8100/healthz', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+volumes:
+  falkordb-data:

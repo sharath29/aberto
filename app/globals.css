@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@theme {
+  /* Purple palette, after crustdata.com (primary #5752CA, light #8681F7, lavender #B6AFFF) */
+  --color-page: #f6f5fb;
+  --color-surface: #ffffff;
+  --color-tile: #e6e4fb;
+  --color-fg: #15171a;
+  --color-muted: #5f5d70;
+  --color-mist: #8e8ca0;
+  --color-brand: #5752ca;
+  --color-brand-deep: #433cb0;
+  --color-green: #5752ca;
+  --color-green-light: #8681f7;
+  /* meaning colors */
+  --color-hypothesis: #5752ca;
+  --color-confirmed: #3f39a8;
+  --color-signal: #9a5c00;
+  --color-blocker: #b42318;
+  --color-good: #1f7a4c;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument), Georgia, serif;
+  --font-brand: var(--font-cinzel), Georgia, serif;
+  --ease-loki: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html { color-scheme: light; }
+
+body {
+  min-height: 100dvh;
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  background: var(--color-page);
+}
+
+/* Card shadow in the website's style: soft, with a faint purple cast. */
+.shadow-card {
+  box-shadow: 0 1px 2px rgba(21, 23, 26, 0.05), 0 14px 34px -18px rgba(87, 82, 202, 0.28);
+}
+
+::selection { background: rgba(87, 82, 202, 0.2); }
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-hypothesis);
+    outline-offset: 3px;
+  }
+  h1, h2 { text-wrap: balance; }
+}
+
+.scroll-quiet { scrollbar-width: thin; scrollbar-color: rgba(21, 23, 26, 0.18) transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* While Aberto looks for people, a faint sweep circles the orbit so the seller can see work is happening. */
+@keyframes orbit-scan { to { transform: rotate(360deg); } }
+.orbit-scan { animation: orbit-scan 5s linear infinite; transform-origin: center; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.shimmer { background-image: linear-gradient(90deg, rgba(21,23,26,0.05) 25%, rgba(21,23,26,0.1) 37%, rgba(21,23,26,0.05) 63%); background-size: 400% 100%; animation: shimmer 1.8s ease-in-out infinite; }
+
+/*
+ * While the knowledge graph takes in new facts, a light runs round its border over a soft inner glow; it fades out a few seconds
+ * after the last fact lands. With reduced motion the border simply lights up and stays still.
+ */
+@property --graph-glow-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes graph-glow-spin { to { --graph-glow-angle: 360deg; } }
+@keyframes graph-glow-breathe { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+.graph-glow { position: absolute; inset: 0; z-index: 10; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.7s ease; }
+.graph-glow[data-on="true"] { opacity: 1; }
+.graph-glow::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px;
+  background: conic-gradient(from var(--graph-glow-angle), rgba(182, 175, 255, 0) 0deg, rgba(182, 175, 255, 0.95) 55deg, rgba(134, 129, 247, 0.9) 110deg, rgba(182, 175, 255, 0) 170deg, rgba(182, 175, 255, 0) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: graph-glow-spin 2.8s linear infinite;
+}
+.graph-glow::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(182, 175, 255, 0.3), inset 0 0 32px rgba(134, 129, 247, 0.3);
+  animation: graph-glow-breathe 2.4s ease-in-out infinite;
+}
+.graph-glow:not([data-on="true"])::before, .graph-glow:not([data-on="true"])::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .graph-glow::before { background: rgba(182, 175, 255, 0.75); animation: none; }
+  .graph-glow::after { animation: none; }
+}
